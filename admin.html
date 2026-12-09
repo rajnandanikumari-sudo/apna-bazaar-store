@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Apna Bazaar Admin</title>
+
+<style>
+body {
+    font-family: Arial;
+    background: #f1f1f1;
+    text-align: center;
+    padding: 20px;
+}
+
+#dashboard {
+    display: none;
+    background: white;
+    padding: 20px;
+    border-radius: 12px;
+    margin: 20px auto;
+    max-width: 500px;
+}
+
+.login-box {
+    background: white;
+    padding: 25px;
+    border-radius: 12px;
+    max-width: 350px;
+    margin: 50px auto;
+    box-shadow: 0 2px 12px #ccc;
+}
+
+input {
+    width: 90%;
+    padding: 12px;
+    margin: 10px 0;
+    border: 1px solid #ccc;
+    border-radius: 6px;
+}
+
+button {
+    background: #ff6600;
+    color: white;
+    border: none;
+    padding: 12px 25px;
+    border-radius: 6px;
+    cursor: pointer;
+}
+
+.card {
+    background: #fff3e8;
+    padding: 15px;
+    margin: 10px;
+    border-radius: 8px;
+}
+</style>
+</head>
+
+<body>
+
+<div class="login-box" id="loginBox">
+
+<h2>🏪 Apna Bazaar</h2>
+<h3>Admin Login</h3>
+
+<input type="email" id="username" placeholder="Admin Email">
+
+<input type="password" id="password" placeholder="Password">
+<button type="button" onclick="window.login()">Login</button>
+<p id="message"></p>
+
+
+</div>
+
+
+<div id="dashboard">
+
+<h2>Welcome Admin 🎉</h2>
+
+<div class="card">📦 Total Orders: 0</div>
+<div class="card">🆕 New Orders: 0</div>
+<div class="card">✅ Accepted Orders: 0</div>
+<div class="card">🚚 Out for Delivery: 0</div>
+<div class="card">🎉 Delivered Orders: 0</div>
+<div class="card">🔐 OTP Verification: Coming Soon</div>
+
+<button onclick="logout()">Logout</button>
+
+<h2>Customer Orders</h2>
+
+<div id="ordersList">
+Loading Orders...
+</div>
+
+</div>
+
+
+<script type="module">
+
+import { initializeApp }
+from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
+
+import {
+getAuth,
+signInWithEmailAndPassword,
+signOut
+}
+from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
+
+import {
+getFirestore,
+collection,
+getDocs
+}
+from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
+
+
+const firebaseConfig = {
+
+apiKey: "AIzaSyDqJIcv0I7WRXRraZpJVo9KSVCWnolfkXw",
+
+authDomain: "apna-bazar-store.firebaseapp.com",
+
+projectId: "apna-bazar-store",
+
+storageBucket: "apna-bazar-store.firebasestorage.app",
+
+messagingSenderId: "263702456849",
+
+appId: "1:263702456849:web:284d87a3783ce1ebc0dfb0",
+
+measurementId: "G-JFYTPWNLDG"
+
+};
+
+
+const app = initializeApp(firebaseConfig);
+
+const auth = getAuth(app);
+
+const db = getFirestore(app);
+
+
+// ADMIN LOGIN
+
+window.login = async function() {
+
+const email = document.getElementById("username").value.trim();
+console.log("Admin Email:", JSON.stringify(email));
+const password = document.getElementById("password").value;
+
+try {
+
+await signInWithEmailAndPassword(auth, email, password);
+
+document.getElementById("loginBox").style.display = "none";
+
+document.getElementById("dashboard").style.display = "block";
+
+loadOrders();
+
+}
+
+catch(error) {
+
+catch(error) {
+
+alert("Firebase Error: " + error.code + "\n" + error.message);
+
+document.getElementById("message").innerText =
+"Login Error: " + error.message;
+
+      }
+
+};
+
+
+// ADMIN LOGOUT
+
+window.logout = async function() {
+document.getElementById("message").innerText = "Login button working...";
+try {
+
+await signOut(auth);
+
+document.getElementById("dashboard").style.display = "none";
+
+document.getElementById("loginBox").style.display = "block";
+
+document.getElementById("password").value = "";
+
+document.getElementById("message").innerText = "";
+
+}
+
+catch(error) {
+
+alert(error.message);
+
+}
+
+};
+
+
+// LOAD ORDERS
+
+async function loadOrders() {
+
+const ordersList = document.getElementById("ordersList");
+
+ordersList.innerHTML = "Loading Orders...";
+
+try {
+
+const snapshot = await getDocs(collection(db, "Orders"));
+
+ordersList.innerHTML = "";
+
+if (snapshot.empty) {
+
+ordersList.innerHTML = "अभी कोई Order नहीं है।";
+
+return;
+
+}
+
+snapshot.forEach((doc) => {
+
+const order = doc.data();
+
+const card = document.createElement("div");
+
+card.className = "card";
+
+const heading = document.createElement("h3");
+heading.textContent = order["customer name"] || "Customer";
+
+const phone = document.createElement("p");
+phone.textContent = "Phone: " + (order.phone || "");
+
+const village = document.createElement("p");
+village.textContent = "Village: " + (order.village || order.Village || "");
+
+const status = document.createElement("p");
+status.textContent = "Status: " + (order.status || "Pending");
+
+const total = document.createElement("p");
+total.textContent = "Total: ₹" + (order["total amount"] || 0);
+
+card.append(heading, phone, village, status, total);
+
+ordersList.appendChild(card);
+
+});
+
+}
+
+catch(error) {
+
+ordersList.innerHTML = "Error: " + error.message;
+
+}
+
+}
+
+</script>
+
+</body>
+</html>

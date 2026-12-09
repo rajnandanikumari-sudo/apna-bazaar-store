@@ -1,0 +1,583 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head><link rel="manifest" href="manifest.json"><link rel="icon" href="icon.svg" type="image/svg+xml">
+
+<meta name="theme-color" content="#087f45">
+
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Apna Bazaar Store</title>
+
+<style>
+*{
+    box-sizing:border-box;
+}
+
+body{
+    margin:0;
+    font-family:Arial,sans-serif;
+    background:#f4f7f4;
+    color:#222;
+}
+
+header{
+    background:#087f45;
+    color:white;
+    text-align:center;
+    padding:22px 12px;
+}
+
+header h1{
+    margin:0;
+    font-size:29px;
+}
+
+.search{
+    padding:15px;
+}
+
+input,select,textarea{
+    width:100%;
+    padding:12px;
+    margin:7px 0;
+    border:1px solid #ccc;
+    border-radius:7px;
+    font-size:15px;
+}
+
+h2{
+    padding:0 15px;
+}
+
+.products{
+    display:grid;
+    grid-template-columns:repeat(2,1fr);
+    gap:12px;
+    padding:12px;
+}
+
+.card{
+    background:white;
+    padding:13px 8px;
+    border-radius:12px;
+    text-align:center;
+    box-shadow:0 2px 7px #ddd;
+}
+
+.emoji{
+    font-size:43px;
+}
+
+.card h3{
+    font-size:15px;
+}
+
+.price{
+    color:#087f45;
+    font-weight:bold;
+    font-size:18px;
+}
+
+button{
+    background:#087f45;
+    color:white;
+    border:0;
+    padding:10px 13px;
+    border-radius:7px;
+    cursor:pointer;
+    font-size:14px;
+}
+
+.cart{
+    background:white;
+    margin:15px;
+    padding:15px;
+    border-radius:12px;
+    box-shadow:0 2px 7px #ddd;
+}
+
+.cart-item{
+    padding:12px 0;
+    border-bottom:1px solid #ddd;
+}
+
+.qty-btn{
+    padding:5px 10px;
+    margin:3px;
+}
+
+.remove-btn{
+    background:#d62828;
+}
+
+.total-box{
+    background:#e8f5e9;
+    padding:12px;
+    border-radius:8px;
+    margin-top:12px;
+}
+
+.order{
+    width:100%;
+    background:#128c45;
+    font-size:17px;
+    padding:15px;
+    margin-top:12px;
+}
+
+.empty{
+    text-align:center;
+    color:#777;
+    padding:15px;
+}
+
+footer{
+    background:#222;
+    color:white;
+    text-align:center;
+    padding:22px;
+    margin-top:20px;
+}
+
+@media(max-width:350px){
+    .products{
+        grid-template-columns:1fr;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<header>
+<h1>Apna Bazaar</h1>
+<p>आपका अपना ऑनलाइन बाजार</p>
+<p>Simra और आसपास के गाँवों में डिलीवरी</p>
+</header>
+
+<div class="search">
+
+<input type="text"
+id="search"
+placeholder="सामान खोजें..."
+oninput="showProducts()">
+
+<select id="category" onchange="showProducts()">
+<option value="All">सभी सामान</option>
+<option value="Grocery">किराना</option>
+<option value="Dairy">दूध उत्पाद</option>
+<option value="Snacks">नाश्ता</option>
+<option value="Personal Care">Personal Care</option>
+</select>
+
+</div>
+
+<h2>Our Products / हमारे सामान</h2>
+
+<div class="products" id="products"></div>
+
+<div class="cart">
+
+<h2>My Cart / मेरी टोकरी</h2>
+
+<div id="cartItems" class="empty">
+Cart खाली है।
+</div>
+
+<div class="total-box">
+
+<h3>सामान की कीमत: ₹<span id="subtotal">0</span></h3>
+
+<h3>Delivery Charge: ₹<span id="delivery">0</span></h3>
+
+<h2>कुल बिल: ₹<span id="total">0</span></h2>
+
+</div>
+
+</div><h2>Customer Details / ग्राहक की जानकारी</h2>
+
+<div class="cart">
+
+<input type="text" id="customer" placeholder="अपना नाम लिखें">
+
+<input type="text" id="phone" placeholder="मोबाइल नंबर">
+
+<input type="text" id="address" placeholder="पूरा पता लिखें">
+
+<select id="village" onchange="updateDelivery()">
+<option value="">गाँव चुनें</option>
+<option value="Simra">Simra</option>
+<option value="Keshopur">Keshopur</option>
+<option value="Simri">Simri</option>
+<option value="Dubha">Dubha</option>
+<option value="Dehuli">Dehuli</option>
+<option value="Champapur">Champapur</option>
+<option value="Veergarha">Veergarha</option>
+<option value="Majulia">Majulia</option>
+<option value="Vishwakarma Chauk">Vishwakarma Chauk</option>
+<option value="Sarmastpur">Sarmastpur</option>
+<option value="Bheja">Bheja</option>
+</select>
+
+<button class="order" onclick="orderWhatsApp()">
+WhatsApp पर Order करें
+</button>
+
+</div>
+
+<footer>
+<h3>Apna Bazaar Store</h3>
+<p>आपकी जरूरत, हमारी जिम्मेदारी।</p>
+<p>Delivery: Simra और आसपास के गाँव</p>
+</footer><script>
+
+// DELIVERY CHARGES
+const deliveryRates = {
+    "Simra": 0,
+    "Keshopur": 20,
+    "Simri": 10,
+    "Dubha": 20,
+    "Dehuli": 20,
+    "Champapur": 10,
+    "Veergarha": 10,
+    "Majulia": 30,
+    "Vishwakarma Chauk": 20,
+    "Sarmastpur": 20,
+    "Bheja": 40
+};
+
+let deliveryCharge = 0;
+
+// PRODUCTS
+let products = [
+    {name:"Rice / चावल",price:50,emoji:"🍚",category:"Grocery"},
+    {name:"Sugar / चीनी",price:45,emoji:"🍬",category:"Grocery"},
+    {name:"Milk / दूध",price:30,emoji:"🥛",category:"Dairy"},
+    {name:"Oil / तेल",price:120,emoji:"🛢️",category:"Grocery"},
+    {name:"Biscuit / बिस्कुट",price:10,emoji:"🍪",category:"Snacks"},
+    {name:"Soap / साबुन",price:35,emoji:"🧼",category:"Personal Care"},
+    {name:"Tea / चाय",price:80,emoji:"🍵",category:"Grocery"},
+    {name:"Potato / आलू",price:25,emoji:"🥔",category:"Grocery"}
+];
+
+let cart = [];
+
+// SHOW PRODUCTS
+function showProducts(){
+
+    let search = document.getElementById("search").value.toLowerCase();
+
+    let category = document.getElementById("category").value;
+
+    let html = "";
+
+    products.forEach((p,i)=>{
+
+        if(
+            p.name.toLowerCase().includes(search) &&
+            (category==="All" || p.category===category)
+        ){
+
+            html += `
+            <div class="card">
+
+                <div class="emoji">${p.emoji}</div>
+
+                <h3>${p.name}</h3>
+
+                <p class="price">₹${p.price}</p>
+
+                <button onclick="addCart(${i})">
+                    Add to Cart
+                </button>
+
+            </div>
+            `;
+        }
+    });
+
+    document.getElementById("products").innerHTML =
+    html || "<p class='empty'>कोई सामान नहीं मिला।</p>";
+}
+
+// ADD TO CART
+function addCart(i){
+
+    let p = products[i];
+
+    let old = cart.find(x=>x.name===p.name);
+
+    if(old){
+        old.qty++;
+    }else{
+        cart.push({
+            name:p.name,
+            price:p.price,
+            qty:1
+        });
+    }
+
+    showCart();
+}
+
+// SHOW CART
+function showCart(){
+
+    let html = "";
+    let subtotal = 0;
+
+    cart.forEach((p,i)=>{
+
+        let amount = p.price*p.qty;
+
+        subtotal += amount;
+
+        html += `
+        <div class="cart-item">
+
+            <strong>${p.name}</strong>
+
+            <br>
+
+            ₹${p.price} x ${p.qty} = ₹${amount}
+
+            <br>
+
+            <button class="qty-btn"
+            onclick="changeQty(${i},1)">+</button>
+
+            <button class="qty-btn"
+            onclick="changeQty(${i},-1)">-</button>
+
+            <button class="remove-btn"
+            onclick="removeItem(${i})">Remove</button>
+
+        </div>
+        `;
+    });
+
+    document.getElementById("cartItems").innerHTML =
+    html || "Cart खाली है।";
+
+    document.getElementById("subtotal").innerText = subtotal;
+
+    updateDelivery();
+}
+
+// CHANGE QUANTITY
+function changeQty(i,change){
+
+    cart[i].qty += change;
+
+    if(cart[i].qty<=0){
+        cart.splice(i,1);
+    }
+
+    showCart();
+}
+
+// REMOVE ITEM
+function removeItem(i){
+
+    cart.splice(i,1);
+
+    showCart();
+}
+
+// UPDATE DELIVERY
+function updateDelivery(){
+
+    let village = document.getElementById("village").value;
+
+    deliveryCharge = deliveryRates[village] || 0;
+
+    document.getElementById("delivery").innerText = deliveryCharge;
+
+    let subtotal = 0;
+
+    cart.forEach(p=>{
+        subtotal += p.price*p.qty;
+    });
+
+    document.getElementById("total").innerText =
+    subtotal + deliveryCharge;
+}
+
+// WHATSAPP ORDER
+async function orderWhatsApp(){
+
+    if(cart.length===0){
+        alert("पहले सामान कार्ट में जोड़ें!");
+        return;
+    }
+
+    let name = document.getElementById("customer").value.trim();
+
+    let phoneNumber = document.getElementById("phone").value.trim();
+
+    let address = document.getElementById("address").value.trim();
+
+    let village = document.getElementById("village").value;
+
+    if(!name || !phoneNumber || !address || !village){
+        alert("कृपया सभी जानकारी भरें!");
+        return;
+    }
+
+    if(!/^[0-9]{10}$/.test(phoneNumber)){
+        alert("कृपया सही 10 अंकों का मोबाइल नंबर डालें!");
+        return;
+    }
+
+    let message = "नमस्ते Apna Bazaar!";let orderId = "AB" + Date.now().toString().slice(-8);
+
+message += "\nOrder ID: " + orderId;
+    message += "\nमुझे ऑर्डर करना है।";
+
+    message += "\n\nनाम: " + name;
+    message += "\nमोबाइल: " + phoneNumber;
+    message += "\nपता: " + address;
+    message += "\nगाँव: " + village;
+
+    message += "\n\nसामान:";
+
+    let subtotal = 0;
+
+    cart.forEach(p=>{
+
+        let amount = p.price*p.qty;
+
+        message += "\n" + p.name + " x " + p.qty + " = ₹" + amount;
+
+        subtotal += amount;
+    });
+
+    let total = subtotal + deliveryCharge;
+
+    message += "\n\nसामान की कीमत: ₹" + subtotal;
+    message += "\nडिलीवरी चार्ज: ₹" + deliveryCharge;
+    message += "\nकुल बिल: ₹" + total;
+
+    message += "\n\nधन्यवाद!";
+try {
+    await window.saveOrderToFirebase({
+        orderId: orderId,
+        "customer name": name,
+        phone: phoneNumber,
+        address: address,
+        village: village,
+        items: cart.map(p => ({
+            name: p.name,
+            price: p.price,
+            qty: p.qty
+        })),
+        "total amount": total,
+        status: "Pending"
+    });
+
+} catch (error) {
+    console.error(error);
+    alert("Order save नहीं हुआ। कृपया दोबारा कोशिश करें।");
+    return;
+  }
+    let adminPhone = "919229197978";
+
+    let url = "https://wa.me/" + adminPhone + "?text=" + encodeURIComponent(message);
+
+    window.open(url,"_blank");
+}
+
+// START WEBSITE
+showProducts();
+showCart();
+
+</script><!-- CUSTOMER FEEDBACK -->
+<div style="background:white;padding:20px;margin:15px;border-radius:12px;">
+
+<h2 style="color:#087f45;text-align:center;">
+⭐ Customer Feedback
+</h2>
+
+<p>अपना अनुभव हमारे साथ साझा करें।</p>
+
+<form onsubmit="
+event.preventDefault();
+let name=document.getElementById('fbName').value;
+let rating=document.getElementById('fbRating').value;
+let review=document.getElementById('fbReview').value;
+
+let msg='Apna Bazaar Feedback%0A'+
+'Name: '+encodeURIComponent(name)+
+'%0ARating: '+encodeURIComponent(rating)+
+'%0AFeedback: '+encodeURIComponent(review);
+
+window.open('https://wa.me/919229197978?text='+msg,'_blank');
+">
+
+<input id="fbName" placeholder="आपका नाम" required>
+
+<select id="fbRating" required>
+<option value="">Rating चुनें</option>
+<option>⭐⭐⭐⭐⭐ Excellent</option>
+<option>⭐⭐⭐⭐ Very Good</option>
+<option>⭐⭐⭐ Good</option>
+<option>⭐⭐ Average</option>
+<option>⭐ Poor</option>
+</select>
+
+<textarea id="fbReview"
+placeholder="अपना Feedback लिखें..."
+required></textarea>
+
+<button type="submit"
+style="background:#087f45;color:white;padding:12px;width:100%;border:0;border-radius:8px;">
+Submit Feedback
+</button>
+
+</form>
+</div>
+<script type="module">
+import { initializeApp }
+from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
+
+import {
+  getFirestore,
+  collection,
+  addDoc,
+  serverTimestamp
+} from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyDqJIcv0I7WRXRraZpJVo9KSVCWnolfkXw",
+  authDomain: "apna-bazar-store.firebaseapp.com",
+  projectId: "apna-bazar-store",
+  storageBucket: "apna-bazar-store.firebasestorage.app",
+  messagingSenderId: "263702456849",
+  appId: "1:263702456849:web:284d87a3783ce1ebc0dfb0",
+  measurementId: "G-JFYTPWNLDG"
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+
+window.saveOrderToFirebase = async function(orderData) {
+  const docRef = await addDoc(collection(db, "Orders"), {
+    ...orderData,
+    createdAt: serverTimestamp()
+  });
+
+  return docRef.id;
+};
+</script>
+</body><script>
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./sw.js")
+      .then(() => console.log("Apna Bazaar App Ready"))
+      .catch(error => console.log(error));
+  });
+}
+</script>
+</html>
