@@ -147,36 +147,31 @@ const db = getFirestore(app);
 
 window.login = async function() {
 
-const email = document.getElementById("username").value.trim();
-console.log("Admin Email:", JSON.stringify(email));
-const password = document.getElementById("password").value;
+    const email = document.getElementById("username").value.trim();
+    const password = document.getElementById("password").value;
 
-try {
+    try {
 
-await signInWithEmailAndPassword(auth, email, password);
+        await signInWithEmailAndPassword(auth, email, password);
 
-document.getElementById("loginBox").style.display = "none";
+        document.getElementById("loginBox").style.display = "none";
 
-document.getElementById("dashboard").style.display = "block";
+        document.getElementById("dashboard").style.display = "block";
 
-loadOrders();
+        loadOrders();
 
-}
+    } catch(error) {
 
-catch(error) {
+        console.error("Login Error:", error);
 
-catch(error) {
+        alert("Firebase Error: " + error.code + "\n" + error.message);
 
-alert("Firebase Error: " + error.code + "\n" + error.message);
+        document.getElementById("message").innerText =
+        "Login Error: " + error.message;
 
-document.getElementById("message").innerText =
-"Login Error: " + error.message;
-
-      }
+    }
 
 };
-
-
 // ADMIN LOGOUT
 
 window.logout = async function() {
