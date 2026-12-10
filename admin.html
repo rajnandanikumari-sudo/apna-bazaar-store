@@ -79,12 +79,15 @@ button {
 
 <h2>Welcome Admin 🎉</h2>
 
-<div class="card">📦 Total Orders: 0</div>
-<div class="card">🆕 New Orders: 0</div>
-<div class="card">✅ Accepted Orders: 0</div>
-<div class="card">🚚 Out for Delivery: 0</div>
-<div class="card">🎉 Delivered Orders: 0</div>
-<div class="card">🔐 OTP Verification: Coming Soon</div>
+<div class="card">📦 Total Orders: <span id="totalOrders">0</span></div>
+
+<div class="card">🆕 New Orders: <span id="newOrders">0</span></div>
+
+<div class="card">✅ Accepted Orders: <span id="acceptedOrders">0</span></div>
+
+<div class="card">🚚 Out for Delivery: <span id="deliveryOrders">0</span></div>
+
+<div class="card">🎉 Delivered Orders: <span id="deliveredOrders">0</span></div>
 
 <button onclick="logout()">Logout</button>
 
@@ -112,7 +115,9 @@ from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
 import {
 getFirestore,
 collection,
-getDocs
+getDocs,
+doc,
+updateDoc
 }
 from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
 
@@ -199,27 +204,153 @@ alert(error.message);
 };
 
 
+// UPDATE ORDER STATUS
+
+window.updateOrderStatus = async function(orderId, newStatus) {
+
+    try {
+
+        await updateDoc(doc(db, "Orders", orderId), {
+            status: newStatus
+        });
+
+        alert("Order Status Updated: " + newStatus);
+
+        loadOrders();
+
+    } catch(error) {
+
+        alert("Error: " + error.message);
+
+    }
+
+};
+
+
 // LOAD ORDERS
 
 async function loadOrders() {
 
-const ordersList = document.getElementById("ordersList");
+    const ordersList = document.getElementById("ordersList");
 
-ordersList.innerHTML = "Loading Orders...";
+    ordersList.innerHTML = "Loading Orders...";
 
-try {
+    try {
 
-const snapshot = await getDocs(collection(db, "Orders"));
+        const snapshot = await getDocs(collection(db, "Orders"));
 
-ordersList.innerHTML = "";
+        ordersList.innerHTML = "";
 
-if (snapshot.empty) {
+        let total = snapshot.size;
+        let pending = 0;
+        let accepted = 0;
+        let delivery = 0;
+        let delivered = 0;
 
-ordersList.innerHTML = "अभी कोई Order नहीं है।";
+        snapshot.forEach((orderDoc) => {
 
-return;
+            const order = orderDoc.data();
 
-}
+            const orderId = orderDoc.id;
+            const currentStatus = order.status || "Pending";
+
+            if(currentStatus === "Pending") pending++;
+            if(currentStatus === "Accepted") accepted++;
+            if(currentStatus === "Out for Delivery") delivery++;
+            if(currentStatus === "Delivered") delivered++;
+
+            const card = document.createElement("div");
+
+            card.className = "card";
+
+            const heading = document.createElement("h3");
+            heading.textContent = order["customer name"] || "Customer";
+
+            const phone = document.createElement("p");
+            phone.textContent = "Phone: " + (order.phone || "");
+
+            const village = document.createElement("p");
+            village.textContent = "Village: " + (order.village || order.Village || "");
+
+            const status = document.createElement("p");
+            status.textContent = "Status: " + currentStatus;
+
+            const amount = document.createElement("p");
+            amount.textContent = "Total: ₹" + (order["total amount"] || 0);
+
+            card.append(heading, phone, village, status, amount);
+
+            if(currentStatus === "Pending") {
+
+                const accept = document.createElement("button");
+                accept.textContent = "Accept Order";
+
+                accept.onclick = () =>
+                    updateOrderStatus(orderId, "Accepted");
+
+                const reject = document.createElement("button");
+                reject.textContent = "Reject Order";
+
+                reject.style.background = "red";
+
+                reject.onclick = () =>
+                    updateOrderStatus(orderId, "Rejected");
+
+                card.append(accept, reject);
+
+            }
+
+            if(currentStatus === "Accepted") {
+
+                const dispatch = document.createElement("button");
+
+                dispatch.textContent = "Out for Delivery";
+
+                dispatch.onclick = () =>
+                    updateOrderStatus(orderId, "Out for Delivery");
+
+                card.append(dispatch);
+
+            }
+
+            if(currentStatus === "Out for Delivery") {
+
+                const deliveredButton = document.createElement("button");
+
+                deliveredButton.textContent = "Mark Delivered";
+
+                deliveredButton.onclick = () =>
+                    updateOrderStatus(orderId, "Delivered");
+
+                card.append(deliveredButton);
+
+            }
+
+            ordersList.appendChild(card);
+
+        });
+
+        document.getElementById("totalOrders").textContent = total;
+
+        document.getElementById("newOrders").textContent = pending;
+
+        document.getElementById("acceptedOrders").textContent = accepted;
+
+        document.getElementById("deliveryOrders").textContent = delivery;
+
+        document.getElementById("deliveredOrders").textContent = delivered;
+
+        if(snapshot.empty) {
+            ordersList.innerHTML = "अभी कोई Order नहीं है।";
+        }
+
+    } catch(error) {
+
+        ordersList.innerHTML = "Error: " + error.message;
+
+    }
+
+    }
 
 snapshot.forEach((doc) => {
 
