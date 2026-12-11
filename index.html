@@ -496,7 +496,22 @@ showCart();
 </script><!-- CUSTOMER FEEDBACK -->
 <div style="background:white;padding:20px;margin:15px;border-radius:12px;">
 
-<h2 style="color:#087f45;text-align:center;">
+<h2 style="color:#087f45;text-align:center;"><!-- CUSTOMER ORDER TRACKING --><div style="background:white;padding:20px;margin:15px;border-radius:12px;"><h2 style="color:#087f45;text-align:center;">
+📦 Track Your Order
+</h2><p>अपना Order ID डालकर ऑर्डर की स्थिति जानें।</p><input
+type="text"
+id="trackOrderId"
+placeholder="अपना Order ID डालें (जैसे AB12345678)"
+
+«»
+
+<button
+onclick="trackMyOrder()"
+style="width:100%;padding:13px;background:#087f45;color:white;border:0;border-radius:8px;">
+Track Order
+</button>
+
+<div id="trackingResult" style="margin-top:15px;text-align:center;"></div></div>
 ⭐ Customer Feedback
 </h2>
 
@@ -539,37 +554,116 @@ Submit Feedback
 </form>
 </div>
 <script type="module">
+
 import { initializeApp }
 from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
 
 import {
-  getFirestore,
-  collection,
-  addDoc,
-  serverTimestamp
+getFirestore,
+collection,
+doc,
+addDoc,
+setDoc,
+getDocs,
+getDoc,
+query,
+where,
+serverTimestamp,
+writeBatch
 } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
 
 const firebaseConfig = {
-  apiKey: "AIzaSyDqJIcv0I7WRXRraZpJVo9KSVCWnolfkXw",
-  authDomain: "apna-bazar-store.firebaseapp.com",
-  projectId: "apna-bazar-store",
-  storageBucket: "apna-bazar-store.firebasestorage.app",
-  messagingSenderId: "263702456849",
-  appId: "1:263702456849:web:284d87a3783ce1ebc0dfb0",
-  measurementId: "G-JFYTPWNLDG"
+apiKey: "AIzaSyDqJIcv0I7WRXRraZpJVo9KSVCWnolfkXw",
+authDomain: "apna-bazar-store.firebaseapp.com",
+projectId: "apna-bazar-store",
+storageBucket: "apna-bazar-store.firebasestorage.app",
+messagingSenderId: "263702456849",
+appId: "1:263702456849:web:284d87a3783ce1ebc0dfb0",
+measurementId: "G-JFYTPWNLDG"
 };
 
 const app = initializeApp(firebaseConfig);
 const db = getFirestore(app);
 
-window.saveOrderToFirebase = async function(orderData) {
-  const docRef = await addDoc(collection(db, "Orders"), {
-    ...orderData,
-    createdAt: serverTimestamp()
-  });
 
-  return docRef.id;
+// SAVE ORDER
+
+window.saveOrderToFirebase = async function(orderData) {
+
+const orderRef = doc(collection(db,"Orders"));
+
+const batch = writeBatch(db);
+
+batch.set(orderRef,{
+...orderData,
+createdAt:serverTimestamp()
+});
+
+batch.set(doc(db,"OrderTracking",orderData.orderId),{
+orderId: orderData.orderId,
+status: "Pending"
+});
+
+await batch.commit();
+
+return orderRef.id;
+
 };
+
+
+/ TRACK ORDER
+
+window.trackMyOrder = async function() {
+
+const orderId = document.getElementById("trackOrderId").value.trim();
+/
+const result = document.getElementById("trackingResult");
+
+if(!orderId) {
+result.innerHTML = "कृपया Order ID डालें।";
+return;
+}
+
+result.innerHTML = "Checking Order...";
+
+try {
+
+const trackingRef = doc(db, "OrderTracking", orderId);
+
+const snapshot = await getDoc(trackingRef);
+
+if (!snapshot.exists()) {
+    result.innerHTML = "❌ Order नहीं मिला। कृपया Order ID जाँचें।";
+    return;
+}
+
+const order = snapshot.data();
+
+if(snapshot.empty) {
+
+result.innerHTML = "❌ Order नहीं मिला। कृपया Order ID जाँचें।";
+return;
+
+}
+
+const order = snapshot.docs[0].data();
+
+result.innerHTML = `
+<h3 style="color:#087f45;">Order Found! ✅</h3>
+<p><b>Order ID:</b> ${order.orderId}</p>
+<p><b>Order Status:</b> ${order.status}</p>
+`;
+
+} catch(error) {
+
+console.error(error);
+
+result.innerHTML = "Error: " + error.message;
+
+}
+
+};
+
 </script>
 </body><script>
 if ("serviceWorker" in navigator) {
@@ -580,4 +674,4 @@ if ("serviceWorker" in navigator) {
   });
 }
 </script>
-</html>
+    </html>       
