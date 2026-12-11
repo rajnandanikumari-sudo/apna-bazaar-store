@@ -562,15 +562,11 @@ import {
 getFirestore,
 collection,
 doc,
-addDoc,
-setDoc,
-getDocs,
 getDoc,
-query,
-where,
 serverTimestamp,
 writeBatch
 } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
+
 
 const firebaseConfig = {
 apiKey: "AIzaSyDqJIcv0I7WRXRraZpJVo9KSVCWnolfkXw",
@@ -581,6 +577,7 @@ messagingSenderId: "263702456849",
 appId: "1:263702456849:web:284d87a3783ce1ebc0dfb0",
 measurementId: "G-JFYTPWNLDG"
 };
+
 
 const app = initializeApp(firebaseConfig);
 const db = getFirestore(app);
@@ -596,7 +593,7 @@ const batch = writeBatch(db);
 
 batch.set(orderRef,{
 ...orderData,
-createdAt:serverTimestamp()
+createdAt: serverTimestamp()
 });
 
 batch.set(doc(db,"OrderTracking",orderData.orderId),{
@@ -611,12 +608,12 @@ return orderRef.id;
 };
 
 
-/ TRACK ORDER
+// TRACK ORDER
 
 window.trackMyOrder = async function() {
 
 const orderId = document.getElementById("trackOrderId").value.trim();
-/
+
 const result = document.getElementById("trackingResult");
 
 if(!orderId) {
@@ -628,35 +625,31 @@ result.innerHTML = "Checking Order...";
 
 try {
 
-const trackingRef = doc(db, "OrderTracking", orderId);
+const trackingRef = doc(db,"OrderTracking",orderId);
 
 const snapshot = await getDoc(trackingRef);
 
-if (!snapshot.exists()) {
-    result.innerHTML = "❌ Order नहीं मिला। कृपया Order ID जाँचें।";
-    return;
-}
-
-const order = snapshot.data();
-
-if(snapshot.empty) {
+if(!snapshot.exists()) {
 
 result.innerHTML = "❌ Order नहीं मिला। कृपया Order ID जाँचें।";
+
 return;
 
 }
 
-const order = snapshot.docs[0].data();
+const order = snapshot.data();
 
 result.innerHTML = `
 <h3 style="color:#087f45;">Order Found! ✅</h3>
+
 <p><b>Order ID:</b> ${order.orderId}</p>
+
 <p><b>Order Status:</b> ${order.status}</p>
 `;
 
 } catch(error) {
 
-console.error(error);
+console.error("Tracking Error:",error);
 
 result.innerHTML = "Error: " + error.message;
 
@@ -665,6 +658,8 @@ result.innerHTML = "Error: " + error.message;
 };
 
 </script>
+
+
 </body><script>
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => {
