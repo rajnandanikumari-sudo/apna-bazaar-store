@@ -352,44 +352,7 @@ async function loadOrders() {
 
     }
 
-snapshot.forEach((doc) => {
 
-const order = doc.data();
-
-const card = document.createElement("div");
-
-card.className = "card";
-
-const heading = document.createElement("h3");
-heading.textContent = order["customer name"] || "Customer";
-
-const phone = document.createElement("p");
-phone.textContent = "Phone: " + (order.phone || "");
-
-const village = document.createElement("p");
-village.textContent = "Village: " + (order.village || order.Village || "");
-
-const status = document.createElement("p");
-status.textContent = "Status: " + (order.status || "Pending");
-
-const total = document.createElement("p");
-total.textContent = "Total: ₹" + (order["total amount"] || 0);
-
-card.append(heading, phone, village, status, total);
-
-ordersList.appendChild(card);
-
-});
-
-}
-
-catch(error) {
-
-ordersList.innerHTML = "Error: " + error.message;
-
-}
-
-}
 
 </script>
 
