@@ -79,15 +79,12 @@ button {
 
 <h2>Welcome Admin 🎉</h2>
 
-<div class="card">📦 Total Orders: <span id="totalOrders">0</span></div>
-
-<div class="card">🆕 New Orders: <span id="newOrders">0</span></div>
-
-<div class="card">✅ Accepted Orders: <span id="acceptedOrders">0</span></div>
-
-<div class="card">🚚 Out for Delivery: <span id="deliveryOrders">0</span></div>
-
-<div class="card">🎉 Delivered Orders: <span id="deliveredOrders">0</span></div>
+<div class="card">📦 Total Orders: 0</div>
+<div class="card">🆕 New Orders: 0</div>
+<div class="card">✅ Accepted Orders: 0</div>
+<div class="card">🚚 Out for Delivery: 0</div>
+<div class="card">🎉 Delivered Orders: 0</div>
+<div class="card">🔐 OTP Verification: Coming Soon</div>
 
 <button onclick="logout()">Logout</button>
 
@@ -118,7 +115,7 @@ collection,
 getDocs,
 doc,
 updateDoc
-}
+} from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
 from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
 
 
@@ -152,31 +149,36 @@ const db = getFirestore(app);
 
 window.login = async function() {
 
-    const email = document.getElementById("username").value.trim();
-    const password = document.getElementById("password").value;
+const email = document.getElementById("username").value.trim();
+console.log("Admin Email:", JSON.stringify(email));
+const password = document.getElementById("password").value;
 
-    try {
+try {
 
-        await signInWithEmailAndPassword(auth, email, password);
+await signInWithEmailAndPassword(auth, email, password);
 
-        document.getElementById("loginBox").style.display = "none";
+document.getElementById("loginBox").style.display = "none";
 
-        document.getElementById("dashboard").style.display = "block";
+document.getElementById("dashboard").style.display = "block";
 
-        loadOrders();
+loadOrders();
 
-    } catch(error) {
+}
 
-        console.error("Login Error:", error);
+catch(error) {
 
-        alert("Firebase Error: " + error.code + "\n" + error.message);
+catch(error) {
 
-        document.getElementById("message").innerText =
-        "Login Error: " + error.message;
+alert("Firebase Error: " + error.code + "\n" + error.message);
 
-    }
+document.getElementById("message").innerText =
+"Login Error: " + error.message;
+
+      }
 
 };
+
+
 // ADMIN LOGOUT
 
 window.logout = async function() {
@@ -204,157 +206,100 @@ alert(error.message);
 };
 
 
-// UPDATE ORDER STATUS
-
-window.updateOrderStatus = async function(orderId, newStatus) {
-
-    try {
-
-        await updateDoc(doc(db, "Orders", orderId), {
-            status: newStatus
-        });
-
-        alert("Order Status Updated: " + newStatus);
-
-        loadOrders();
-
-    } catch(error) {
-
-        alert("Error: " + error.message);
-
-    }
-
-};
-
-
 // LOAD ORDERS
 
 async function loadOrders() {
 
-    const ordersList = document.getElementById("ordersList");
+const ordersList = document.getElementById("ordersList");
 
-    ordersList.innerHTML = "Loading Orders...";
+ordersList.innerHTML = "Loading Orders...";
 
-    try {
+try {
 
-        const snapshot = await getDocs(collection(db, "Orders"));
+const snapshot = await getDocs(collection(db, "Orders"));
 
-        ordersList.innerHTML = "";
+ordersList.innerHTML = "";
 
-        let total = snapshot.size;
-        let pending = 0;
-        let accepted = 0;
-        let delivery = 0;
-        let delivered = 0;
+if (snapshot.empty) {
 
-        snapshot.forEach((orderDoc) => {
+ordersList.innerHTML = "अभी कोई Order नहीं है।";
 
-            const order = orderDoc.data();
+return;
 
-            const orderId = orderDoc.id;
-            const currentStatus = order.status || "Pending";
+}
 
-            if(currentStatus === "Pending") pending++;
-            if(currentStatus === "Accepted") accepted++;
-            if(currentStatus === "Out for Delivery") delivery++;
-            if(currentStatus === "Delivered") delivered++;
+snapshot.forEach((orderDoc) => {
 
-            const card = document.createElement("div");
+const order = orderDoc.data();
 
-            card.className = "card";
+const card = document.createElement("div");
 
-            const heading = document.createElement("h3");
-            heading.textContent = order["customer name"] || "Customer";
+card.className = "card";
 
-            const phone = document.createElement("p");
-            phone.textContent = "Phone: " + (order.phone || "");
+const heading = document.createElement("h3");
+heading.textContent = order["customer name"] || "Customer";
 
-            const village = document.createElement("p");
-            village.textContent = "Village: " + (order.village || order.Village || "");
+const phone = document.createElement("p");
+phone.textContent = "Phone: " + (order.phone || "");
 
-            const status = document.createElement("p");
-            status.textContent = "Status: " + currentStatus;
+const village = document.createElement("p");
+village.textContent = "Village: " + (order.village || order.Village || "");
 
-            const amount = document.createElement("p");
-            amount.textContent = "Total: ₹" + (order["total amount"] || 0);
+const status = document.createElement("p");
+status.textContent = "Status: " + (order.status || "Pending");
 
-            card.append(heading, phone, village, status, amount);
+const statusSelect = document.createElement("select");
 
-            if(currentStatus === "Pending") {
+["Pending", "Accepted", "Out for Delivery", "Delivered"].forEach(value => {
+const option = document.createElement("option");
+option.value = value;
+option.textContent = value;
+if ((order.status || "Pending") === value) {
+option.selected = true;
+}
+statusSelect.appendChild(option);
+});
 
-                const accept = document.createElement("button");
-                accept.textContent = "Accept Order";
+const updateButton = document.createElement("button");
+updateButton.textContent = "Update Status";
 
-                accept.onclick = () =>
-                    updateOrderStatus(orderId, "Accepted");
+updateButton.onclick = async function() {
+try {
+await updateDoc(doc(db, "Orders", orderDoc.id), {
+    status: statusSelect.value
+});
+await updateDoc(doc(db, "OrderTracking", order.orderId), {
+    status: statusSelect.value
+});
+    status.textContent = "Status: " + statusSelect.value;
+    alert("Order Status Updated!");
+} catch(error) {
+    alert("Update Error: " + error.message);
+}
 
-                const reject = document.createElement("button");
-                reject.textContent = "Reject Order";
+};
 
-                reject.style.background = "red";
+card.append(statusSelect, updateButton);
+const total = document.createElement("p");
+total.textContent = "Total: ₹" + (order["total amount"] || 0);
 
-                reject.onclick = () =>
-                    updateOrderStatus(orderId, "Rejected");
+card.append(heading, phone, village, status, total);
 
-                card.append(accept, reject);
+ordersList.appendChild(card);
 
-            }
+});
 
-            if(currentStatus === "Accepted") {
+}
 
-                const dispatch = document.createElement("button");
+catch(error) {
 
-                dispatch.textContent = "Out for Delivery";
+ordersList.innerHTML = "Error: " + error.message;
 
-                dispatch.onclick = () =>
-                    updateOrderStatus(orderId, "Out for Delivery");
+}
 
-                card.append(dispatch);
-
-            }
-
-            if(currentStatus === "Out for Delivery") {
-
-                const deliveredButton = document.createElement("button");
-
-                deliveredButton.textContent = "Mark Delivered";
-
-                deliveredButton.onclick = () =>
-                    updateOrderStatus(orderId, "Delivered");
-
-                card.append(deliveredButton);
-
-            }
-
-            ordersList.appendChild(card);
-
-        });
-
-        document.getElementById("totalOrders").textContent = total;
-
-        document.getElementById("newOrders").textContent = pending;
-
-        document.getElementById("acceptedOrders").textContent = accepted;
-
-        document.getElementById("deliveryOrders").textContent = delivery;
-
-        document.getElementById("deliveredOrders").textContent = delivered;
-
-        if(snapshot.empty) {
-            ordersList.innerHTML = "अभी कोई Order नहीं है।";
-        }
-
-    } catch(error) {
-
-        ordersList.innerHTML = "Error: " + error.message;
-
-    }
-
-    }
-
-
+}
 
 </script>
 
 </body>
-</html>
+    </html> 
